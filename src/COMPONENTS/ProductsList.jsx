@@ -1,92 +1,208 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router";
+import { useForm } from "react-hook-form";
 
-import {useState,useEffect, use} from 'react'
-import {useNavigate } from 'react-router'
-import {useForm} from 'react-hook-form'
 function ProductsList() {
-  let [products,setProducts]=useState([])
-  let [allProducts,setAllProducts]=useState([])
-  let [error,setError]=useState(null)
-  let [loading,setLoading]=useState(false)
-  let {register,reset,handleSubmit,formState:{errors}}=useForm()
+  const [products, setProducts] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const navigate=useNavigate()
+  const {
+    register,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm();
 
-  const gotoProduct=(productObj)=>{
-    //navigate logic
-    //while naviagteing take data
-    navigate('/product',{state:{product:productObj}})
-  }
+  const navigate = useNavigate();
 
-  const handleForm=(obj)=>{
-    console.log(obj)
-    let newProducts=allProducts.filter(prodObj=>prodObj[obj.filter]==obj.category)
-    setProducts(newProducts)
-    reset()
-  }
+  const gotoProduct = (productObj) => {
+    navigate("/product", { state: { product: productObj } });
+  };
 
-  useEffect(()=>{
+  const handleForm = (obj) => {
+    let searchText = obj.category.toLowerCase();
+
+    let newProducts = allProducts.filter((prodObj) =>
+      String(prodObj[obj.filter]).toLowerCase().includes(searchText)
+    );
+
+    setProducts(newProducts);
+    reset();
+  };
+
+  useEffect(() => {
     async function getProducts() {
-      setLoading(true)
-      try{
-        let res=await fetch('https://fakestoreapi.com/products')
-        if(res.status===200){
-          let productsData=await res.json()
-          setProducts(productsData)
-          setAllProducts(productsData)
-        }else{
-          throw new Error("Failed to fetch");
+      setLoading(true);
+
+      try {
+        let res = await fetch("https://fakestoreapi.com/products");
+
+        if (res.status === 200) {
+          let productsData = await res.json();
+
+          setProducts(productsData);
+          setAllProducts(productsData);
+        } else {
+          throw new Error("Failed to fetch products");
         }
-      }catch(err){
-        setError(err)
-      }finally{
-        setLoading(false)
+      } catch (err) {
+        setError(err);
+      } finally {
+        setLoading(false);
       }
     }
-    getProducts();
-  },[])
 
-  if(loading) return <p className='text-center text-2xl text-blue-300'>Loading.........</p>
-  if(error!==null) return <p className='text-center text-2xl text-red-500'>{error.message}</p>
+    getProducts();
+  }, []);
+
+  if (loading)
+    return (
+      <div className="flex justify-center items-center h-screen bg-black">
+        <p className="text-3xl font-bold text-orange-500 animate-pulse">
+          Loading Products...
+        </p>
+      </div>
+    );
+
+  if (error !== null)
+    return (
+      <div className="flex justify-center items-center h-screen bg-black">
+        <p className="text-2xl text-red-500">{error.message}</p>
+      </div>
+    );
 
   return (
-    <div>
-      <div className="flex justify-center mt-8 px-4">
-        <form onSubmit={handleSubmit(handleForm)} className="flex gap-3 items-start">
-          <div className="flex flex-col">
-          <input type="text" {...register('category',{required:true,minLength:3})} placeholder='Search for any...' className="px-3 py-2 border rounded-md"/>
-          {errors.category?.type==='required'&&<p className='text-red-500'>search required</p>}
-          {errors.category?.type==='minLength'&&<p className='text-red-500'>Min length required</p>}
+    <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-black text-white px-6 md:px-12 py-10">
+      
+      {/* Heading */}
+      <div className="text-center mb-14">
+        <p className="text-orange-500 uppercase tracking-[6px] font-semibold mb-3">
+          Explore Collection
+        </p>
+
+        <h1 className="text-5xl md:text-6xl font-black">
+          Trending <span className="text-orange-500">Products</span>
+        </h1>
+
+        <p className="text-gray-400 mt-5 max-w-2xl mx-auto">
+          Discover premium products with stunning UI and smooth browsing
+          experience.
+        </p>
+      </div>
+
+      {/* Search Section */}
+      <div className="flex justify-center mb-16">
+        <form
+          onSubmit={handleSubmit(handleForm)}
+          className="bg-white/10 backdrop-blur-lg border border-white/10 p-5 rounded-3xl flex flex-col md:flex-row gap-5 shadow-2xl w-full max-w-4xl"
+        >
+          {/* Search Input */}
+          <div className="flex-1">
+            <input
+              type="text"
+              {...register("category", {
+                required: true,
+                minLength: 2,
+              })}
+              placeholder="Search products..."
+              className="w-full bg-black/40 border border-gray-700 focus:border-orange-500 outline-none px-5 py-4 rounded-2xl text-white"
+            />
+
+            {errors.category?.type === "required" && (
+              <p className="text-red-500 mt-2">Search field required</p>
+            )}
+
+            {errors.category?.type === "minLength" && (
+              <p className="text-red-500 mt-2">
+                Minimum 2 characters required
+              </p>
+            )}
           </div>
-          <div className="flex flex-col">
-          <select id="" {...register('filter',{required:true})} className='p-2 border rounded-md'>
-            <option value="title">Title</option>
-            <option value="category">Category</option>
-            <option value="price">Price</option>
-          </select>
+
+          {/* Filter */}
+          <div>
+            <select
+              {...register("filter", { required: true })}
+              className="bg-black/40 border border-gray-700 focus:border-orange-500 outline-none px-5 py-4 rounded-2xl text-white w-full"
+            >
+              <option value="title">Title</option>
+              <option value="category">Category</option>
+              <option value="price">Price</option>
+            </select>
+
+            {errors.filter?.type === "required" && (
+              <p className="text-red-500 mt-2">
+                Please select a filter
+              </p>
+            )}
           </div>
-          {errors.filter?.type==='required'&&<p className='text-red-500'>Please select the filter</p>}
-          <button type='submit' className="px-4 py-2 bg-blue-500 text-white rounded-md">Search</button>
+
+          {/* Button */}
+          <button
+            type="submit"
+            className="bg-orange-500 hover:bg-orange-600 transition-all duration-300 px-8 py-4 rounded-2xl font-bold hover:scale-105 shadow-lg"
+          >
+            Search
+          </button>
         </form>
       </div>
 
-    <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-12 mt-10 text-center '>
-      
-      {
-        products.length===0?(
-            <p>Sorry No Products Found..... Try seacrching for another product</p>
-        ):(
-        products.map(productObj=>(
-        <div  onClick={()=>gotoProduct(productObj)}  key={productObj.id} className='shadow-lg p-6 rounded-lg cursor-pointer'>
+      {/* Products Grid */}
+      {products.length === 0 ? (
+        <div className="text-center mt-20">
+          <h2 className="text-4xl font-bold text-red-500">
+            No Products Found
+          </h2>
 
-            <img src={productObj.image} alt="" className='h-44 object-contain mx-auto'/>
-            <p>{productObj.title}</p>
+          <p className="text-gray-400 mt-4">
+            Try searching with another keyword.
+          </p>
         </div>
-        ))
-      )
-      }
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-10">
+          {products.map((productObj) => (
+            <div
+              key={productObj.id}
+              onClick={() => gotoProduct(productObj)}
+              className="group bg-white/10 backdrop-blur-lg border border-white/10 rounded-3xl p-6 cursor-pointer hover:border-orange-500 transition-all duration-500 hover:-translate-y-3 hover:shadow-orange-500/20 hover:shadow-2xl"
+            >
+              {/* Product Image */}
+              <div className="bg-white rounded-2xl p-5 h-64 flex items-center justify-center overflow-hidden">
+                <img
+                  src={productObj.image}
+                  alt=""
+                  className="h-44 object-contain group-hover:scale-110 transition-all duration-500"
+                />
+              </div>
+
+              {/* Product Details */}
+              <div className="mt-6">
+                <p className="text-gray-400 text-sm uppercase tracking-wider">
+                  {productObj.category}
+                </p>
+
+                <h2 className="text-lg font-bold mt-2 line-clamp-2 min-h-[56px]">
+                  {productObj.title}
+                </h2>
+
+                <div className="flex justify-between items-center mt-5">
+                  <p className="text-2xl font-black text-orange-500">
+                    ${productObj.price}
+                  </p>
+
+                  <button className="bg-orange-500 hover:bg-orange-600 transition-all duration-300 px-4 py-2 rounded-xl text-sm font-semibold">
+                    View
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-        </div>
-  )
+  );
 }
 
-export default ProductsList
+export default ProductsList;
